@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Banco de Horas">
+<title>Banco de Horas · Cia do Fitness</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a; --surf:#161616; --surf2:#1e1e1e; --bdr:#272727;
+  --acc:#d4ff00; --red:#ff4d4d; --blu:#44aaff;
+  --t:#f0f0f0; --t2:#777; --t3:#3a3a3a;
+  --r:13px;
+  --st:env(safe-area-inset-top,0px);
+  --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden;background:var(--bg);color:var(--t);font-family:'Barlow',sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+
+.hdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:10px 16px;padding-top:calc(10px + var(--st));position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:12px}
+.hdr img{height:42px;width:auto;display:block}
+.hdiv{width:1px;height:30px;background:var(--bdr);flex-shrink:0}
+.htxt{flex:1;min-width:0}
+.htxt h1{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;color:var(--acc);line-height:1}
+.htxt p{font-size:9px;color:var(--t2);letter-spacing:2px;text-transform:uppercase;margin-top:1px}
+.hbtn{background:var(--acc);color:#000;border:none;border-radius:9px;padding:9px 14px;font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;cursor:pointer;flex-shrink:0}
+
+.tabs{display:flex;background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:11px 16px;font-size:13px;font-weight:600;color:var(--t2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s;background:none;border-top:none;border-left:none;border-right:none;font-family:'Barlow',sans-serif}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+/* sync bar */
+.syncbar{background:var(--surf2);border-bottom:1px solid var(--bdr);padding:6px 16px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t2)}
+.syncbar .dot{width:7px;height:7px;border-radius:50%;background:var(--t3);flex-shrink:0}
+.syncbar .dot.ok{background:#44dd77}
+.syncbar .dot.err{background:var(--red)}
+.syncbar .dot.sync{background:var(--acc);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.wrap{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(var(--sb) + 20px)}
+.inner{max-width:600px;margin:0 auto}
+.pg{display:none}.pg.on{display:block}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sc{background:var(--surf);border:1px solid var(--bdr);border-radius:11px;padding:11px 6px;text-align:center}
+.sc .v{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--acc)}
+.sc .l{font-size:9px;color:var(--t2);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+.sc.r .v{color:var(--red)}.sc.b .v{color:var(--blu)}
+
+.sr{display:flex;gap:8px;margin-bottom:12px}
+.si{flex:1;background:var(--surf);border:1px solid var(--bdr);border-radius:11px;padding:10px 13px;color:var(--t);font-family:'Barlow',sans-serif;font-size:14px;outline:none;-webkit-appearance:none}
+.si:focus{border-color:var(--acc)}
+.filt{background:var(--surf);border:1px solid var(--bdr);border-radius:11px;padding:10px;color:var(--t2);font-family:'Barlow',sans-serif;font-size:12px;outline:none;-webkit-appearance:none}
+
+.pc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:9px;overflow:hidden}
+.pc.pos{border-left:3px solid var(--acc)}.pc.neg{border-left:3px solid var(--red)}.pc.zer{border-left:3px solid var(--t3)}
+.ph{display:flex;align-items:center;padding:13px 14px;gap:11px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.av{width:41px;height:41px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:16px;color:#000;flex-shrink:0}
+.pi{flex:1;min-width:0}
+.pn{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm{display:flex;gap:5px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase}
+.bc{background:#112233;color:#44aaff}.bm{background:#222200;color:#d4ff00}.be{background:#0e2210;color:#44dd77}.bo{background:#1e1228;color:#aa88ff}
+.ps{text-align:right;flex-shrink:0}
+.sv{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1}
+.sv.p{color:var(--acc)}.sv.n{color:var(--red)}.sv.z{color:var(--t3)}
+.sl{font-size:9px;color:var(--t2)}
+.ei{color:var(--t3);margin-left:4px;transition:transform .2s;font-size:10px;display:inline-block}
+.pc.op .ei{transform:rotate(180deg)}
+
+.pb{display:none;border-top:1px solid var(--bdr)}.pc.op .pb{display:block}
+.pa{display:flex;gap:7px;padding:11px 13px;background:var(--surf2);flex-wrap:wrap}
+.ab{flex:1;min-width:88px;padding:9px 8px;border-radius:8px;border:none;font-family:'Barlow',sans-serif;font-weight:600;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+.ab:active{opacity:.6}
+.ai{background:rgba(212,255,0,.1);color:var(--acc)}.ao{background:rgba(255,77,77,.1);color:var(--red)}.ae{background:rgba(68,170,255,.1);color:var(--blu)}.ad{background:rgba(255,255,255,.05);color:var(--t2)}
+
+.hy{padding:0 13px 12px}
+.ht{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--t3);padding:10px 0 6px}
+.he{font-size:12px;color:var(--t3);padding:4px 0}
+.hi{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bdr)}.hi:last-child{border-bottom:none}
+.hd{width:7px;height:7px;border-radius:50%;flex-shrink:0}.hd.i{background:var(--acc)}.hd.o{background:var(--red)}
+.hinfo{flex:1;min-width:0}
+.hdesc{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdate{font-size:11px;color:var(--t2);margin-top:1px}
+.hval{font-family:'Bebas Neue',sans-serif;font-size:16px;flex-shrink:0}.hval.i{color:var(--acc)}.hval.o{color:var(--red)}
+.hdb{background:none;border:none;color:var(--t3);cursor:pointer;padding:4px 6px;font-size:13px;flex-shrink:0}
+
+.rs{margin-bottom:18px}
+.rt{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;color:var(--t2);margin-bottom:8px}
+.rr{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:var(--surf);border:1px solid var(--bdr);border-radius:9px;margin-bottom:5px}
+.rn{font-weight:600;font-size:13px}.rv{font-family:'Bebas Neue',sans-serif;font-size:18px}.rsub{font-size:10px;color:var(--t2);margin-top:1px}
+.empty{text-align:center;padding:50px 20px;color:var(--t3)}.empty .ico{font-size:42px;margin-bottom:12px}.empty p{font-size:13px;line-height:1.5}
+
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mo.on{display:flex}
+.md{background:var(--surf);border-radius:20px 20px 0 0;width:100%;max-width:600px;padding:18px 18px 24px;padding-bottom:calc(24px + var(--sb));animation:up .28s cubic-bezier(.32,.72,0,1);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mh{width:36px;height:4px;background:var(--bdr);border-radius:2px;margin:0 auto 20px}
+.mt{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1.5px;margin-bottom:18px;color:var(--acc)}
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.9px;color:var(--t2);margin-bottom:6px}
+.fi,.fse{width:100%;background:var(--surf2);border:1px solid var(--bdr);border-radius:9px;padding:11px 14px;color:var(--t);font-family:'Barlow',sans-serif;font-size:16px;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.fi:focus,.fse:focus{border-color:var(--acc)}
+.fse option{background:#1e1e1e}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mbtns{display:flex;gap:10px;margin-top:20px}
+.mbc{flex:1;padding:13px;background:var(--surf2);border:1px solid var(--bdr);border-radius:11px;color:var(--t2);font-family:'Barlow',sans-serif;font-weight:600;font-size:15px;cursor:pointer}
+.mbok{flex:2;padding:13px;background:var(--acc);border:none;border-radius:11px;color:#000;font-family:'Barlow',sans-serif;font-weight:700;font-size:15px;cursor:pointer}
+.mbok.danger{background:var(--red);color:#fff}
+
+.toast{position:fixed;bottom:calc(var(--sb) + 28px);left:50%;transform:translateX(-50%) translateY(12px);background:var(--surf2);border:1px solid var(--bdr);border-radius:30px;padding:10px 20px;font-size:13px;font-weight:600;color:var(--t);z-index:300;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.cmsg{font-size:14px;color:var(--t2);text-align:center;padding:8px 0 4px;line-height:1.7}
+.cmsg strong{color:var(--t);font-size:16px;display:block;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <img src="data:image/png;base64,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" alt="Cia do Fitness">
+  <div class="hdiv"></div>
+  <div class="htxt">
+    <h1>BANCO DE HORAS</h1>
+    <p>Gestão de equipe</p>
+  </div>
+  <button class="hbtn" onclick="openAddProf()">+ Novo</button>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="showPage('equipe',this)">Equipe</button>
+  <button class="tab" onclick="showPage('relatorio',this)">Relatório</button>
+  <button class="tab" onclick="showPage('alertas',this)">Alertas</button>
+</div>
+
+<div class="syncbar">
+  <div class="dot" id="syncDot"></div>
+  <span id="syncMsg">Conectando...</span>
+</div>
+
+<div class="wrap">
+  <div class="inner">
+    <div class="pg on" id="pg-equipe">
+      <div id="statsBar" class="stats"></div>
+      <div class="sr">
+        <input class="si" type="search" id="searchInput" placeholder="Buscar profissional..." oninput="renderEquipe()">
+        <select class="filt" id="filterV" onchange="renderEquipe()">
+          <option value="">Todos</option>
+          <option value="CLT">CLT</option>
+          <option value="MEI">MEI</option>
+          <option value="Estagiário">Estagiário</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div id="profList"></div>
+    </div>
+    <div class="pg" id="pg-relatorio"><div id="relContent"></div></div>
+    <div class="pg" id="pg-alertas"><div id="alertContent"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- MODAL PROF -->
+<div class="mo" id="mProf">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt" id="mProfTitle">Novo Profissional</div>
+    <div class="fg">
+      <label class="fl">Nome completo *</label>
+      <input class="fi" id="pNome" placeholder="Nome completo" maxlength="70" autocomplete="off">
+    </div>
+    <div class="frow">
+      <div class="fg">
+        <label class="fl">Vínculo *</label>
+        <select class="fse" id="pVinculo">
+          <option value="CLT">CLT</option>
+          <option value="MEI">MEI</option>
+          <option value="Estagiário">Estagiário</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="fl">Cargo / Setor</label>
+        <input class="fi" id="pCargo" placeholder="Ex: Musculação" maxlength="40" autocomplete="off">
+      </div>
+    </div>
+    <div class="mbtns">
+      <button class="mbc" onclick="closeModal('mProf')">Cancelar</button>
+      <button class="mbok" onclick="saveProf()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HORAS -->
+<div class="mo" id="mHoras">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt" id="mHorasTitle">Lançar Horas</div>
+    <input type="hidden" id="hProfId">
+    <input type="hidden" id="hTipo">
+    <div class="frow">
+      <div class="fg">
+        <label class="fl">Data *</label>
+        <input class="fi" type="date" id="hData">
+      </div>
+      <div class="fg">
+        <label class="fl">Horas *</label>
+        <input class="fi" type="number" id="hQtd" placeholder="2.5" step="0.25" min="0.25" max="24" inputmode="decimal">
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Descrição (opcional)</label>
+      <input class="fi" id="hDesc" placeholder="Ex: Cobertura de turno" maxlength="80" autocomplete="off">
+    </div>
+    <div class="mbtns">
+      <button class="mbc" onclick="closeModal('mHoras')">Cancelar</button>
+      <button class="mbok" id="btnOkHoras" onclick="saveHoras()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DELETE -->
+<div class="mo" id="mDel">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt">Confirmar Exclusão</div>
+    <div class="cmsg">Deseja remover:<strong id="delNome"></strong>Todo o histórico será apagado.</div>
+    <div class="mbtns">
+      <button class="mbc" onclick="closeModal('mDel')">Cancelar</button>
+      <button class="mbok danger" onclick="confirmDel()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var SB_URL = 'https://ptweuugkqsodgqywmsxi.supabase.co';
+var SB_KEY = 'sb_publishable_01kywBXKeBT9KiadEDrjDQ_dMHbbjGf';
+var profs = [];
+var editId = null;
+var delId = null;
+
+// ── SUPABASE API ──
+function sbFetch(method, path, body) {
+  var opts = {
+    method: method,
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Prefer': method === 'POST' ? 'return=representation' : ''
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(SB_URL + '/rest/v1/' + path, opts).then(function(r) {
+    if (!r.ok) return r.text().then(function(t) { throw new Error(t); });
+    return r.json().catch(function() { return []; });
+  });
+}
+
+function setSyncStatus(status, msg) {
+  var dot = document.getElementById('syncDot');
+  var txt = document.getElementById('syncMsg');
+  dot.className = 'dot ' + status;
+  txt.textContent = msg;
+}
+
+// ── LOAD FROM SUPABASE ──
+function loadFromCloud() {
+  setSyncStatus('sync', 'Sincronizando...');
+  sbFetch('GET', 'profissionais?order=nome')
+    .then(function(data) {
+      if (data && data.length > 0) {
+        profs = data;
+        setSyncStatus('ok', 'Sincronizado · ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}));
+      } else {
+        // First time - seed default employees
+        seedCloud();
+        return;
+      }
+      renderEquipe();
+    })
+    .catch(function(e) {
+      setSyncStatus('err', 'Sem conexão — dados locais');
+      loadLocal();
+      renderEquipe();
+    });
+}
+
+function seedCloud() {
+  var lista = [
+    ['Ana Gabriela Andrade Borba','CLT','Recepção'],
+    ['Ana Letícia Reis dos Santos','Estagiário','Aulas Coletivas e Musculação'],
+    ['Bruno Campos Teixeira','Estagiário','Musculação'],
+    ['Estefane Cristina Gonçalves','Estagiário','Musculação'],
+    ['Francislaine Silva Pinto','Estagiário','Musculação'],
+    ['Gizelle Lage Bastos','CLT','Recepção'],
+    ['Lucimar Aparecida Monteiro Guimarães','MEI','Aulas Coletivas'],
+    ['Marden dos Reis Gonçalves','MEI','Musculação'],
+    ['Marília Rafaela Finardi','MEI','Avaliação Física'],
+    ['Narjara Tomaz Constantino Fonseca','MEI','Consulta Nutricional'],
+    ['Nathercia Aparecida Freitas Coura Valadares','CLT','Faxina'],
+    ['Rodrigo Hermogenes Moraes Tomaz','Estagiário','Musculação'],
+    ['Thaise Gomes Neto','MEI','Gerente']
+  ];
+  var rows = [];
+  for (var i = 0; i < lista.length; i++) {
+    rows.push({id: uid(), nome: lista[i][0], vinculo: lista[i][1], cargo: lista[i][2], historico: []});
+  }
+  sbFetch('POST', 'profissionais', rows)
+    .then(function() { loadFromCloud(); })
+    .catch(function() { loadFromCloud(); });
+}
+
+// ── LOCAL FALLBACK ──
+var LS_KEY = 'cdf_bh_local';
+function saveLocal() { localStorage.setItem(LS_KEY, JSON.stringify(profs)); }
+function loadLocal() {
+  try { var d = localStorage.getItem(LS_KEY); if (d) profs = JSON.parse(d); } catch(e) {}
+}
+
+// ── SAVE PROF TO CLOUD ──
+function saveProfCloud(p) {
+  setSyncStatus('sync', 'Salvando...');
+  sbFetch('POST', 'profissionais?on_conflict=id', [p])
+    .then(function() {
+      setSyncStatus('ok', 'Salvo · ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}));
+    })
+    .catch(function() {
+      setSyncStatus('err', 'Erro ao salvar');
+      saveLocal();
+    });
+}
+
+function updateProfCloud(p) {
+  setSyncStatus('sync', 'Salvando...');
+  var body = {nome: p.nome, vinculo: p.vinculo, cargo: p.cargo, historico: p.historico, atualizado_em: new Date().toISOString()};
+  sbFetch('PATCH', 'profissionais?id=eq.' + encodeURIComponent(p.id), body)
+    .then(function() {
+      setSyncStatus('ok', 'Salvo · ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}));
+    })
+    .catch(function() {
+      setSyncStatus('err', 'Erro ao salvar');
+      saveLocal();
+    });
+}
+
+function deleteProfCloud(id) {
+  setSyncStatus('sync', 'Removendo...');
+  sbFetch('DELETE', 'profissionais?id=eq.' + encodeURIComponent(id))
+    .then(function() {
+      setSyncStatus('ok', 'Removido · ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}));
+    })
+    .catch(function() { setSyncStatus('err', 'Erro ao remover'); });
+}
+
+// ── HELPERS ──
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function saldo(p) {
+  var s = 0;
+  var hist = p.historico || [];
+  for (var i = 0; i < hist.length; i++) {
+    s += hist[i].tipo === 'in' ? hist[i].horas : -hist[i].horas;
+  }
+  return s;
+}
+
+function fh(h) {
+  var neg = h < 0; var a = Math.abs(h);
+  var hr = Math.floor(a); var mn = Math.round((a - hr) * 60);
+  return (neg ? '-' : '') + hr + 'h' + (mn ? (mn < 10 ? '0' : '') + mn : '');
+}
+
+function fd(d) {
+  if (!d) return '';
+  var p = d.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function ini(nome) {
+  var parts = nome.trim().split(' ');
+  var a = parts[0][0] || '';
+  var b = parts.length > 1 ? parts[parts.length-1][0] : (parts[0][1] || '');
+  return (a + b).toUpperCase();
+}
+
+function badgeClass(v) {
+  if (v === 'CLT') return 'bc';
+  if (v === 'MEI') return 'bm';
+  if (v === 'Estagiário') return 'be';
+  return 'bo';
+}
+
+function findProf(id) {
+  for (var i = 0; i < profs.length; i++) { if (profs[i].id === id) return profs[i]; }
+  return null;
+}
+
+// ── RENDER ──
+function renderStats() {
+  var tot = profs.length, pos = 0, neg = 0;
+  for (var i = 0; i < profs.length; i++) {
+    var s = saldo(profs[i]);
+    if (s > 0) pos++; else if (s < 0) neg++;
+  }
+  document.getElementById('statsBar').innerHTML =
+    '<div class="sc b"><div class="v">' + tot + '</div><div class="l">Profissionais</div></div>' +
+    '<div class="sc"><div class="v">' + pos + '</div><div class="l">Com Saldo</div></div>' +
+    '<div class="sc r"><div class="v">' + neg + '</div><div class="l">Negativos</div></div>';
+}
+
+function renderEquipe() {
+  renderStats();
+  var q = document.getElementById('searchInput').value.toLowerCase();
+  var vf = document.getElementById('filterV').value;
+  var lista = [];
+  for (var i = 0; i < profs.length; i++) {
+    var p = profs[i];
+    var match = (p.nome.toLowerCase().indexOf(q) >= 0 || (p.cargo||'').toLowerCase().indexOf(q) >= 0);
+    if (match && (!vf || p.vinculo === vf)) lista.push(p);
+  }
+  var el = document.getElementById('profList');
+  if (!lista.length) {
+    el.innerHTML = '<div class="empty"><div class="ico">👤</div><p>Nenhum profissional encontrado.</p></div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < lista.length; i++) {
+    var p = lista[i];
+    var s = saldo(p);
+    var sc = s > 0 ? 'pos' : (s < 0 ? 'neg' : 'zer');
+    var sv = s > 0 ? 'p' : (s < 0 ? 'n' : 'z');
+    var hist = (p.historico || []).slice().reverse().slice(0, 20);
+    var hhtml = '';
+    if (hist.length === 0) {
+      hhtml = '<div class="he">Sem movimentações ainda.</div>';
+    } else {
+      for (var j = 0; j < hist.length; j++) {
+        var h = hist[j];
+        var desc = h.desc || (h.tipo === 'in' ? 'Horas extras' : 'Desconto de horas');
+        hhtml += '<div class="hi">' +
+          '<div class="hd ' + h.tipo + '"></div>' +
+          '<div class="hinfo"><div class="hdesc">' + desc + '</div><div class="hdate">' + fd(h.data) + '</div></div>' +
+          '<div class="hval ' + h.tipo + '">' + (h.tipo === 'in' ? '+' : '-') + fh(h.horas) + '</div>' +
+          '<button class="hdb" data-pid="' + p.id + '" data-hid="' + h.id + '" onclick="delHist(this)">✕</button>' +
+          '</div>';
+      }
+    }
+    html += '<div class="pc ' + sc + '" id="card-' + p.id + '">' +
+      '<div class="ph" data-id="' + p.id + '" onclick="toggle(this.dataset.id)">' +
+        '<div class="av">' + ini(p.nome) + '</div>' +
+        '<div class="pi"><div class="pn">' + p.nome + '</div>' +
+          '<div class="pm"><span class="badge ' + badgeClass(p.vinculo) + '">' + p.vinculo + '</span>' +
+          (p.cargo ? '<span style="font-size:11px;color:var(--t2)">' + p.cargo + '</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="ps"><div class="sv ' + sv + '">' + (s >= 0 ? '+' : '') + fh(s) + '</div><div class="sl">saldo</div></div>' +
+        '<span class="ei">▼</span>' +
+      '</div>' +
+      '<div class="pb">' +
+        '<div class="pa">' +
+          '<button class="ab ai" data-id="' + p.id + '" data-tipo="in" onclick="openHoras(this.dataset.id,this.dataset.tipo)">＋ Horas feitas</button>' +
+          '<button class="ab ao" data-id="' + p.id + '" data-tipo="out" onclick="openHoras(this.dataset.id,this.dataset.tipo)">－ Descontar</button>' +
+          '<button class="ab ae" data-id="' + p.id + '" onclick="openEdit(this.dataset.id)">✏ Editar</button>' +
+          '<button class="ab ad" data-id="' + p.id + '" onclick="openDel(this.dataset.id)">🗑 Excluir</button>' +
+        '</div>' +
+        '<div class="hy"><div class="ht">Histórico</div>' + hhtml + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  el.innerHTML = html;
+}
+
+function toggle(id) {
+  var c = document.getElementById('card-' + id);
+  if (c) c.classList.toggle('op');
+}
+
+function showPage(name, btn) {
+  var pages = document.querySelectorAll('.pg');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove('on');
+  var tabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('on');
+  var pg = document.getElementById('pg-' + name);
+  if (pg) pg.classList.add('on');
+  btn.classList.add('on');
+  if (name === 'relatorio') renderRel();
+  if (name === 'alertas') renderAlertas();
+}
+
+function renderRel() {
+  var pos = [], neg = [], zer = [], tI = 0, tO = 0;
+  for (var i = 0; i < profs.length; i++) {
+    var s = saldo(profs[i]);
+    if (s > 0) pos.push(profs[i]); else if (s < 0) neg.push(profs[i]); else zer.push(profs[i]);
+    var hist = profs[i].historico || [];
+    for (var j = 0; j < hist.length; j++) {
+      if (hist[j].tipo === 'in') tI += hist[j].horas; else tO += hist[j].horas;
+    }
+  }
+  pos.sort(function(a,b){return saldo(b)-saldo(a);});
+  neg.sort(function(a,b){return saldo(a)-saldo(b);});
+  function mkRows(list) {
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var s = saldo(list[i]);
+      h += '<div class="rr"><div><div class="rn">' + list[i].nome + '</div><div class="rsub">' + list[i].vinculo + (list[i].cargo ? ' · ' + list[i].cargo : '') + '</div></div>' +
+        '<div class="rv" style="color:var(--' + (s>=0?'acc':'red') + ')">' + (s>=0?'+':'') + fh(s) + '</div></div>';
+    }
+    return h;
+  }
+  document.getElementById('relContent').innerHTML =
+    '<div class="stats" style="margin-bottom:18px">' +
+    '<div class="sc"><div class="v">' + fh(tI) + '</div><div class="l">Total Feitas</div></div>' +
+    '<div class="sc r"><div class="v">' + fh(tO) + '</div><div class="l">Descontadas</div></div>' +
+    '<div class="sc b"><div class="v">' + fh(tI-tO) + '</div><div class="l">Saldo Geral</div></div>' +
+    '</div>' +
+    (pos.length ? '<div class="rs"><div class="rt">✅ Saldo positivo</div>' + mkRows(pos) + '</div>' : '') +
+    (neg.length ? '<div class="rs"><div class="rt">🔴 Saldo negativo</div>' + mkRows(neg) + '</div>' : '') +
+    (zer.length ? '<div class="rs"><div class="rt">⬜ Zerados</div>' + mkRows(zer) + '</div>' : '');
+}
+
+function renderAlertas() {
+  var neg = [], alto = [], sem = [];
+  for (var i = 0; i < profs.length; i++) {
+    var s = saldo(profs[i]);
+    if (s < 0) neg.push(profs[i]);
+    if (s >= 8) alto.push(profs[i]);
+    if ((profs[i].historico||[]).length === 0) sem.push(profs[i]);
+  }
+  var h = '';
+  if (neg.length) {
+    h += '<div class="rs"><div class="rt" style="color:var(--red)">🔴 Saldo Negativo</div>';
+    for (var i=0;i<neg.length;i++) h += '<div class="rr"><div><div class="rn">'+neg[i].nome+'</div><div class="rsub">'+neg[i].vinculo+'</div></div><div class="rv" style="color:var(--red)">'+fh(saldo(neg[i]))+'</div></div>';
+    h += '</div>';
+  }
+  if (alto.length) {
+    h += '<div class="rs"><div class="rt" style="color:var(--acc)">🟡 Saldo Alto (≥ 8h)</div>';
+    for (var i=0;i<alto.length;i++) h += '<div class="rr"><div><div class="rn">'+alto[i].nome+'</div><div class="rsub">Considere agendar folga</div></div><div class="rv" style="color:var(--acc)">+'+fh(saldo(alto[i]))+'</div></div>';
+    h += '</div>';
+  }
+  if (sem.length) {
+    h += '<div class="rs"><div class="rt" style="color:var(--t3)">⬜ Sem movimentação</div>';
+    for (var i=0;i<sem.length;i++) h += '<div class="rr"><div><div class="rn">'+sem[i].nome+'</div><div class="rsub">'+sem[i].vinculo+'</div></div><div style="font-size:11px;color:var(--t3)">sem lançamentos</div></div>';
+    h += '</div>';
+  }
+  if (!h) h = '<div class="empty"><div class="ico">✅</div><p>Nenhum alerta no momento.</p></div>';
+  document.getElementById('alertContent').innerHTML = h;
+}
+
+// ── PROF CRUD ──
+function openAddProf() {
+  editId = null;
+  document.getElementById('mProfTitle').textContent = 'Novo Profissional';
+  document.getElementById('pNome').value = '';
+  document.getElementById('pVinculo').value = 'CLT';
+  document.getElementById('pCargo').value = '';
+  openModal('mProf');
+}
+
+function openEdit(id) {
+  editId = id;
+  var p = findProf(id); if (!p) return;
+  document.getElementById('mProfTitle').textContent = 'Editar Profissional';
+  document.getElementById('pNome').value = p.nome;
+  document.getElementById('pVinculo').value = p.vinculo;
+  document.getElementById('pCargo').value = p.cargo || '';
+  openModal('mProf');
+}
+
+function saveProf() {
+  var nome = document.getElementById('pNome').value.trim();
+  if (!nome) { showToast('Informe o nome'); return; }
+  var vinculo = document.getElementById('pVinculo').value;
+  var cargo = document.getElementById('pCargo').value.trim();
+  if (editId) {
+    var p = findProf(editId); if (!p) return;
+    p.nome = nome; p.vinculo = vinculo; p.cargo = cargo;
+    updateProfCloud(p);
+    showToast('Atualizado ✓');
+  } else {
+    var np = {id: uid(), nome: nome, vinculo: vinculo, cargo: cargo, historico: []};
+    profs.push(np);
+    saveProfCloud(np);
+    showToast('Profissional adicionado ✓');
+  }
+  closeModal('mProf');
+  renderEquipe();
+}
+
+// ── HORAS CRUD ──
+function openHoras(id, tipo) {
+  document.getElementById('hProfId').value = id;
+  document.getElementById('hTipo').value = tipo;
+  var p = findProf(id); if (!p) return;
+  document.getElementById('mHorasTitle').textContent = (tipo === 'in' ? '➕ Horas extras' : '➖ Descontar') + ' — ' + p.nome.split(' ')[0];
+  document.getElementById('hData').value = new Date().toISOString().slice(0,10);
+  document.getElementById('hQtd').value = '';
+  document.getElementById('hDesc').value = '';
+  document.getElementById('btnOkHoras').className = tipo === 'in' ? 'mbok' : 'mbok danger';
+  openModal('mHoras');
+}
+
+function saveHoras() {
+  var id = document.getElementById('hProfId').value;
+  var tipo = document.getElementById('hTipo').value;
+  var data = document.getElementById('hData').value;
+  var horas = parseFloat(document.getElementById('hQtd').value);
+  var desc = document.getElementById('hDesc').value.trim();
+  if (!data) { showToast('Informe a data'); return; }
+  if (!horas || horas <= 0) { showToast('Informe as horas'); return; }
+  var p = findProf(id); if (!p) return;
+  if (!p.historico) p.historico = [];
+  p.historico.push({id: uid(), tipo: tipo, data: data, horas: horas, desc: desc});
+  updateProfCloud(p);
+  closeModal('mHoras');
+  var s = saldo(p);
+  showToast((tipo === 'in' ? 'Adicionado ' : 'Descontado ') + fh(horas) + ' · Saldo: ' + (s >= 0 ? '+' : '') + fh(s));
+  renderEquipe();
+  setTimeout(function() { var c = document.getElementById('card-' + id); if (c) c.classList.add('op'); }, 80);
+}
+
+function delHist(btn) {
+  var pid = btn.dataset.pid;
+  var hid = btn.dataset.hid;
+  var p = findProf(pid); if (!p) return;
+  p.historico = (p.historico||[]).filter(function(h) { return h.id !== hid; });
+  updateProfCloud(p);
+  renderEquipe();
+  setTimeout(function() { var c = document.getElementById('card-' + pid); if (c) c.classList.add('op'); }, 80);
+  showToast('Lançamento removido');
+}
+
+function openDel(id) {
+  delId = id;
+  var p = findProf(id); if (!p) return;
+  document.getElementById('delNome').textContent = p.nome;
+  openModal('mDel');
+}
+
+function confirmDel() {
+  deleteProfCloud(delId);
+  profs = profs.filter(function(x) { return x.id !== delId; });
+  closeModal('mDel');
+  renderEquipe();
+  showToast('Profissional removido');
+}
+
+// ── MODAL ──
+function openModal(id) { var el = document.getElementById(id); if (el) { el.classList.add('on'); document.body.style.overflow = 'hidden'; } }
+function closeModal(id) { var el = document.getElementById(id); if (el) { el.classList.remove('on'); document.body.style.overflow = ''; } }
+document.querySelectorAll('.mo').forEach(function(el) {
+  el.addEventListener('click', function(e) { if (e.target === el) closeModal(el.id); });
+});
+
+var toastTimer;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('on'); }, 2800);
+}
+
+// ── INIT ──
+loadFromCloud();
+// Refresh a cada 30 segundos para pegar atualizações de outros aparelhos
+setInterval(function() {
+  sbFetch('GET', 'profissionais?order=nome')
+    .then(function(data) {
+      if (data && data.length > 0) {
+        profs = data;
+        renderEquipe();
+        setSyncStatus('ok', 'Atualizado · ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}));
+      }
+    })
+    .catch(function() {});
+}, 30000);
+</script>
+</body>
+</html>
